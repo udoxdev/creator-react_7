@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Форми і валідація — React, урок 7 | Creator IT Academy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-black: #0a0a0c; --bg-card: #141519; --bg-card-alt: #1b1d24;
+      --creator-orange: #f59e0b; --creator-orange-deep: #ea580c;
+      --ua-blue: #0057b7; --ua-yellow: #ffd700;
+      --text-white: #fff; --text-muted: #d1d5db; --text-dim: #9ca3af;
+      --accent-green: #10b981; --accent-cyan: #06b6d4; --accent-red: #ef4444; --accent-violet: #a78bfa;
+      --react: #61dafb;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --fs-body: clamp(14px, 1.15vw, 17px);
+      --fs-card-title: clamp(15px, 1.35vw, 20px);
+      --fs-code: clamp(12px, 1vw, 15px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: #050507; }
+    body {
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--text-white); min-height: 100vh;
+      background-color: var(--bg-black);
+      border-top: 14px solid var(--creator-orange); border-left: 14px solid var(--creator-orange);
+      background-image:
+        radial-gradient(circle at 80% 20%, rgba(97,218,251,.07), transparent 45%),
+        radial-gradient(rgba(245,158,11,.14) 1px, transparent 1.5px),
+        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: auto, 60px 60px, 60px 60px, 60px 60px;
+      background-position: 0 0, 30px 30px, 0 0, 0 0;
+      background-attachment: fixed;
+    }
+    button { font-family: inherit; }
+    a { color: var(--react); }
+
+    /* ---------- TOP BAR ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding: 10px clamp(14px, 3vw, 40px); background: rgba(10,10,12,.92); backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .topbar .mini-logo { width: 128px; height: auto; flex-shrink: 0; cursor: pointer; }
+    .tb-lesson { font-size: 13px; font-weight: 800; color: var(--text-dim); letter-spacing: .06em; text-transform: uppercase; }
+    .tb-lesson b { color: var(--creator-orange); }
+    .tb-progress { flex: 1; min-width: 120px; height: 8px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .tb-progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #fbbf24, #f97316); transition: width .5s; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; background: rgba(255,255,255,.05);
+      border: 1px solid rgba(245,158,11,.35); padding: 6px 13px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; color: #f3f4f6; white-space: nowrap;
+    }
+    .pill.score { border-color: var(--creator-orange); color: #fbbf24; font-family: var(--mono); }
+    .pill.btn { cursor: pointer; }
+    .pill.btn:hover { border-color: var(--creator-orange); }
+    .pill.net { border-color: rgba(16,185,129,.45); color: #6ee7b7; font-size: 12px; }
+    .pill.net i { font-style: normal; }
+    .pill.net.off { border-color: rgba(239,68,68,.6); color: #fca5a5; }
+
+    main { padding: clamp(16px, 3vh, 34px) clamp(14px, 3vw, 40px) 60px; max-width: 1500px; margin: 0 auto; }
+    .screen { animation: slideIn .35s ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- TITLE / START ---------- */
+    .title-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(20px, 3vw, 40px); align-items: center; min-height: calc(100vh - 140px); }
+    .eyebrow { color: var(--creator-orange); font-size: clamp(11.5px, 1vw, 14px); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin: 18px 0 14px; }
+    .hero-title { font-size: clamp(34px, 4.4vw, 64px); font-weight: 900; line-height: 1.06; letter-spacing: -.02em; margin-bottom: 16px; }
+    .orange-slash { color: var(--creator-orange); font-weight: 900; margin-right: 6px; display: inline-block; transform: skewX(-6deg); }
+    .highlight-gold { background: linear-gradient(90deg, #fbbf24 0%, #f97316 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .highlight-react { background: linear-gradient(90deg, #61dafb 0%, #06b6d4 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-subtitle { font-size: clamp(14px, 1.25vw, 19px); color: var(--text-muted); line-height: 1.5; max-width: 640px; margin-bottom: 20px; }
+    .meta-badges { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+    .title-artwork img { width: 100%; max-width: 440px; display: block; margin: 0 auto; border-radius: 18px; filter: drop-shadow(0 20px 40px rgba(0,0,0,.65)); }
+    .join { background: var(--bg-card); border: 1.5px solid rgba(245,158,11,.35); border-radius: 22px; padding: 20px 22px; max-width: 620px; display: flex; flex-direction: column; gap: 14px; }
+    .join label.lbl { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--creator-orange); }
+    .inp {
+      width: 100%; font: 600 17px Montserrat, sans-serif; color: #fff; background: #0d0f14;
+      border: 1.5px solid rgba(255,255,255,.16); border-radius: 12px; padding: 12px 14px; outline: none;
+    }
+    .inp:focus { border-color: var(--creator-orange); box-shadow: 0 0 0 3px rgba(245,158,11,.18); }
+    .groups { display: flex; flex-wrap: wrap; gap: 8px; }
+    .groups button { font-weight: 800; font-size: 14px; padding: 9px 16px; border-radius: 10px; cursor: pointer; color: #e5e7eb; background: #1b1d24; border: 1.5px solid rgba(255,255,255,.16); }
+    .groups button.on { background: var(--creator-orange); color: #000; border-color: var(--creator-orange); }
+    .form-msg { color: #fca5a5; font-size: 14px; font-weight: 600; min-height: 1em; }
+
+    /* ---------- BUTTONS ---------- */
+    .nav-btn {
+      background: #1b1d24; color: #fff; border: 1px solid rgba(255,255,255,.16);
+      padding: 11px 18px; border-radius: 11px; font-size: 14.5px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all .2s; white-space: nowrap; text-decoration: none;
+    }
+    .nav-btn:hover:not(:disabled) { background: var(--creator-orange); color: #000; border-color: var(--creator-orange); }
+    .nav-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .nav-btn.primary { background: var(--creator-orange); color: #000; border-color: var(--creator-orange); }
+    .nav-btn.primary:hover:not(:disabled) { background: #fbbf24; }
+    .nav-btn.ghost { background: transparent; }
+    .nav-btn.big { font-size: 16px; padding: 14px 24px; }
+    .linkish { background: none; border: 0; color: var(--text-dim); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ---------- HEADER ---------- */
+    .slide-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .slide-step-tag {
+      display: inline-flex; align-items: center; gap: 8px; background: rgba(245,158,11,.14);
+      border: 1px solid var(--creator-orange); color: var(--creator-orange);
+      font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; padding: 4px 12px; border-radius: 8px;
+    }
+    .slide-step-tag.solo { background: rgba(16,185,129,.14); border-color: var(--accent-green); color: #34d399; }
+    .slide-step-tag.together { background: rgba(6,182,212,.12); border-color: var(--accent-cyan); color: #67e8f9; }
+    .slide-step-tag.game { background: rgba(167,139,250,.12); border-color: var(--accent-violet); color: #c4b5fd; }
+    .slide-step-tag.pts { background: rgba(251,191,36,.1); border-color: #fbbf24; color: #fde68a; font-family: var(--mono); letter-spacing: .04em; }
+    .slide-title { font-size: clamp(24px, 2.6vw, 40px); font-weight: 900; line-height: 1.15; }
+
+    /* ---------- LAYOUT ---------- */
+    .body { display: grid; gap: clamp(12px, 1.6vw, 22px); margin-bottom: 18px; }
+    .cols-2 { grid-template-columns: 1fr 1fr; }
+    .cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .stage { background: linear-gradient(145deg, #13151c 0%, #0d0f14 100%); border: 1.5px solid rgba(245,158,11,.28); border-radius: 24px; padding: 18px; }
+    .card { background: var(--bg-card); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 14px 18px; transition: border-color .25s; min-width: 0; }
+    .card:hover { border-color: rgba(245,158,11,.6); }
+    .card-kicker { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--creator-orange); margin-bottom: 6px; }
+    .card-title { font-size: var(--fs-card-title); font-weight: 800; margin-bottom: 5px; line-height: 1.25; }
+    .card-desc, .txt { font-size: var(--fs-body); color: var(--text-muted); line-height: 1.55; }
+    .txt strong, .card-desc strong { color: #fff; }
+    code { font-family: var(--mono); font-size: .9em; background: rgba(97,218,251,.1); color: #a5f3fc; padding: 1px 6px; border-radius: 6px; }
+    ul.clean { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    ul.clean li { padding-left: 22px; position: relative; font-size: var(--fs-body); color: var(--text-muted); line-height: 1.5; }
+    ul.clean li::before { content: '/'; position: absolute; left: 4px; color: var(--creator-orange); font-weight: 900; }
+    ul.clean li strong { color: #fff; }
+    .shot { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); cursor: zoom-in; }
+    .shot-cap { font-size: 12.5px; color: var(--text-dim); font-weight: 600; margin-top: 6px; }
+    .svg-wrap svg { width: 100%; height: auto; display: block; }
+
+    /* ---------- CODE ---------- */
+    .code-win { background: #0b0d12; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; overflow: hidden; min-width: 0; }
+    .code-bar { display: flex; align-items: center; gap: 7px; padding: 8px 12px; background: #15171e; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .code-bar i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .code-bar i:nth-child(1) { background: #ef4444; } .code-bar i:nth-child(2) { background: #f59e0b; } .code-bar i:nth-child(3) { background: #10b981; }
+    .code-bar span { margin-left: 8px; font-family: var(--mono); font-size: 12px; color: var(--text-dim); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .copy-btn { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); color: var(--text-muted); font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 7px; cursor: pointer; }
+    .copy-btn:hover { background: var(--creator-orange); color: #000; border-color: var(--creator-orange); }
+    pre.code { font-family: var(--mono); font-size: var(--fs-code); line-height: 1.6; color: #e5e7eb; padding: 12px 16px; overflow: auto; white-space: pre; }
+    pre.code.term { color: #d1fae5; }
+    .tok-k { color: #f472b6; } .tok-s { color: #a3e635; } .tok-c { color: #6b7280; font-style: italic; }
+    .tok-t { color: #61dafb; } .tok-n { color: #fbbf24; } .tok-f { color: #fdba74; }
+
+    /* ---------- STEPS / HINTS ---------- */
+    .steps { display: flex; flex-direction: column; gap: 9px; counter-reset: st; }
+    .step {
+      display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; cursor: pointer;
+      background: var(--bg-card); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 10px 14px;
+      font-size: var(--fs-body); color: var(--text-muted); line-height: 1.5; transition: border-color .2s, opacity .2s;
+    }
+    .step::before {
+      counter-increment: st; content: counter(st); width: 30px; height: 30px; border-radius: 9px;
+      background: rgba(16,185,129,.15); border: 1px solid rgba(16,185,129,.6); color: #34d399;
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px;
+    }
+    .step strong { color: #fff; }
+    .step.done { opacity: .55; border-color: rgba(16,185,129,.5); }
+    .step.done::before { content: '✓'; background: var(--accent-green); color: #000; }
+    .hint {
+      border: 1px dashed rgba(245,158,11,.5); border-radius: 12px; padding: 10px 14px; cursor: pointer; position: relative;
+      font-size: var(--fs-body); color: var(--text-muted); line-height: 1.5; background: rgba(245,158,11,.05);
+    }
+    .hint .h-label { font-weight: 800; color: var(--creator-orange); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; margin-right: 8px; }
+    .hint .h-body { filter: blur(6px); user-select: none; transition: filter .3s; }
+    .hint.open .h-body { filter: none; user-select: text; }
+    .hint:not(.open)::after { content: 'натисни, щоб відкрити'; position: absolute; right: 14px; top: -9px; background: var(--bg-black); padding: 0 6px; font-size: 11px; color: var(--text-dim); font-weight: 700; }
+    .checkpoint { background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,.45); border-radius: 14px; padding: 11px 15px; font-size: var(--fs-body); line-height: 1.5; color: #d1fae5; font-weight: 600; }
+    .checkpoint b { color: #34d399; }
+    .speech-box { background: rgba(245,158,11,.1); border-left: 5px solid var(--creator-orange); border-radius: 14px; padding: 12px 16px; }
+    .speech-box .txt strong { color: var(--creator-orange); }
+
+    /* ---------- MAP ---------- */
+    .map-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .lv-card {
+      position: relative; overflow: hidden; text-align: left; color: #fff; cursor: pointer;
+      background: var(--bg-card); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 18px 18px 16px;
+      display: flex; flex-direction: column; gap: 8px; transition: transform .2s, border-color .2s;
+    }
+    .lv-card::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 4px; background: var(--accent-green); }
+    .lv-card.quiz::before { background: var(--accent-violet); }
+    .lv-card:hover:not(.locked) { transform: translateY(-2px); border-color: var(--creator-orange); }
+    .lv-card.locked { opacity: .45; cursor: not-allowed; }
+    .lv-card.here { border-color: var(--creator-orange); box-shadow: 0 0 0 2px rgba(245,158,11,.35); }
+    .lv-num { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #34d399; }
+    .lv-card.quiz .lv-num { color: #c4b5fd; }
+    .lv-title { font-size: var(--fs-card-title); font-weight: 800; line-height: 1.25; }
+    .lv-kind { font-size: 13px; color: var(--text-dim); font-weight: 600; }
+    .lv-state { margin-top: auto; display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; padding: 5px 11px; border-radius: 9px; background: rgba(255,255,255,.06); color: var(--text-muted); }
+    .st-pending { background: rgba(251,191,36,.12); color: #fde68a; }
+    .st-ok { background: rgba(16,185,129,.16); color: #6ee7b7; }
+    .st-ret { background: rgba(239,68,68,.15); color: #fca5a5; }
+    .st-go { background: var(--creator-orange); color: #000; }
+    .lv-comment { font-size: 13px; color: #fecaca; line-height: 1.4; }
+
+    /* ---------- TASK ---------- */
+    .task { margin-top: 26px; border: 1.5px solid rgba(245,158,11,.45); border-radius: 24px; padding: clamp(16px, 2vw, 24px); background: linear-gradient(145deg, rgba(245,158,11,.07), rgba(13,15,20,.6)); }
+    .task.quiz { border-color: rgba(167,139,250,.5); background: linear-gradient(145deg, rgba(167,139,250,.07), rgba(13,15,20,.6)); }
+    .task h3 { font-size: clamp(19px, 1.8vw, 26px); font-weight: 900; margin-bottom: 6px; }
+    .task .sub { color: var(--text-muted); font-size: var(--fs-body); line-height: 1.5; margin-bottom: 14px; }
+    .shoot { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+    .shoot li { list-style: none; padding-left: 26px; position: relative; font-size: var(--fs-body); color: var(--text-muted); line-height: 1.5; }
+    .shoot li::before { content: '📸'; position: absolute; left: 0; }
+    .shoot li strong { color: #fff; }
+    .drop {
+      border: 2px dashed rgba(245,158,11,.55); border-radius: 18px; padding: 22px; text-align: center; cursor: pointer;
+      background: rgba(245,158,11,.04); transition: background .2s, border-color .2s;
+    }
+    .drop.over { background: rgba(245,158,11,.14); border-color: #fbbf24; }
+    .drop .big { font-size: 34px; }
+    .drop .t1 { font-weight: 800; font-size: 16px; margin: 6px 0 4px; }
+    .drop .t2 { color: var(--text-dim); font-size: 13.5px; line-height: 1.5; }
+    .kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25); border-bottom-width: 3px; background: #1f2128; color: #fff; font-family: var(--mono); font-size: 11.5px; font-weight: 700; }
+    .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .thumb { position: relative; width: 150px; height: 104px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.18); background: #000; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+    .thumb button { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 8px; border: 0; background: rgba(0,0,0,.75); color: #fff; cursor: pointer; font-weight: 900; }
+    .thumb .tm { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.7); font-size: 11px; padding: 3px 7px; color: #d1d5db; font-weight: 600; }
+    textarea.inp { font-size: 15px; resize: vertical; min-height: 64px; margin-top: 14px; }
+    .task-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+    .status-box { border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; font-size: var(--fs-body); line-height: 1.5; font-weight: 600; }
+    .status-box.pending { background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.5); color: #fde68a; }
+    .status-box.ok { background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.5); color: #d1fae5; }
+    .status-box.ret { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.55); color: #fecaca; }
+    .status-box b { color: #fff; }
+
+    /* quiz */
+    .quiz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .quiz-q { background: var(--bg-card); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; position: relative; }
+    .qq-n { position: absolute; right: 14px; top: 10px; font-family: var(--mono); font-weight: 900; color: rgba(167,139,250,.5); font-size: 20px; }
+    .qq-t { font-size: var(--fs-card-title); font-weight: 800; line-height: 1.35; padding-right: 26px; }
+    .qq-opts { display: flex; flex-direction: column; gap: 7px; }
+    .qq-opts button { text-align: left; font-size: var(--fs-body); font-weight: 600; color: var(--text-muted); background: #1b1d24; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 9px 12px; cursor: pointer; transition: all .2s; line-height: 1.4; }
+    .qq-opts button:hover { border-color: var(--accent-violet); color: #fff; }
+    .qq-opts button.ok { background: rgba(16,185,129,.2); border-color: var(--accent-green); color: #d1fae5; }
+    .qq-opts button.bad { background: rgba(239,68,68,.16); border-color: var(--accent-red); color: #fecaca; text-decoration: line-through; }
+    .qq-ex { display: none; font-size: 14px; color: #c4b5fd; line-height: 1.45; }
+    .quiz-q.done .qq-ex { display: block; }
+    .quiz-q.done { border-color: rgba(167,139,250,.5); }
+    .quiz-score { font-family: var(--mono); font-size: 14px; color: #c4b5fd; background: rgba(167,139,250,.12); border: 1px solid rgba(167,139,250,.5); padding: 3px 12px; border-radius: 10px; margin-left: 10px; vertical-align: middle; }
+
+    .bottom-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
+
+    /* final */
+    .big-score { font-size: clamp(56px, 7vw, 96px); font-weight: 900; line-height: 1; font-family: var(--mono); }
+    .res-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: var(--fs-body); color: var(--text-muted); }
+    .res-row b { color: #fff; font-family: var(--mono); }
+
+    /* overlays */
+    .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.88); z-index: 60; display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+    .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: #1b1d24; border: 1px solid var(--creator-orange); color: #fff; padding: 11px 20px; border-radius: 12px; font-size: 14.5px; font-weight: 700; opacity: 0; transition: all .25s; z-index: 90; pointer-events: none; max-width: 92vw; text-align: center; }
+    .toast.show { opacity: 1; transform: translateX(-50%); }
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2.5px solid rgba(0,0,0,.25); border-top-color: #000; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 900px) {
+      body { border-top-width: 8px; border-left-width: 8px; }
+      .title-grid, .cols-2, .cols-3, .map-grid { grid-template-columns: 1fr; }
+      .title-grid { min-height: 0; }
+      .title-artwork { order: -1; }
+      .title-artwork img { max-width: 300px; }
+      .tb-lesson, .tb-progress { display: none; }
+      .topbar { position: static; gap: 8px; padding: 8px 12px; }
+      .topbar .mini-logo { width: 96px; }
+      .pill { font-size: 12px; padding: 5px 10px; }
+      .pill.net { padding: 5px 8px; }
+      .pill.net span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar" style="display:none">
+    <div class="logo-slot" data-go="map" title="Карта уроку"></div>
+    <div class="tb-lesson">React · <b>Урок 7</b></div>
+    <div class="tb-progress" title="Пройдені рівні"><i id="tb-bar"></i></div>
+    <span class="pill score" id="tb-score" title="Бали за урок">⭐ 0 / 100</span>
+    <span class="pill btn" id="tb-who" title="Змінити ім’я або групу">👤 —</span>
+    <span class="pill net" id="tb-net"><i>🟢</i><span>Адмін бачить прогрес</span></span>
+  </header>
+
+  <main id="app"></main>
+
+  <div class="lightbox" id="lightbox"><img alt="Фото в повному розмірі"></div>
+  <div class="toast" id="toast"></div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+
+  <!-- ===================== ВМІСТ РІВНІВ ===================== -->
+
+  <!-- Рівень 1 -->
+  <template id="lvl-l1">
+    <div class="body cols-3">
+      <div class="card">
+        <div class="card-kicker">Підготуйте</div>
+        <ul class="clean">
+          <li><strong>Node.js 20+</strong> (перевірка: <code>node -v</code>)</li>
+          <li><strong>VS Code</strong> і браузер Chrome або Edge</li>
+          <li>Архів <code>react7-starter.zip</code> — завантажити і розпакувати</li>
+          <li>Папку <code>react7-starter</code> відкрити у VS Code</li>
+          <li><strong>Два термінали</strong>: один для сервера, другий для React</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-kicker">Валідація — що це</div>
+        <div class="txt"><strong>Валідація</strong> — перевірка даних, які ввів користувач: чи заповнене поле, чи правильної довжини, чи збігаються паролі. Якщо ні — показуємо зрозуміле повідомлення біля поля.</div>
+      </div>
+      <div class="card">
+        <div class="card-kicker">Перевіряємо двічі</div>
+        <ul class="clean">
+          <li><strong>У браузері (React)</strong> — для зручності: помилка видна одразу</li>
+          <li><strong>На сервері</strong> — для безпеки: запит можна надіслати й в обхід форми</li>
+        </ul>
+      </div>
+    </div>
+    <div class="body" style="grid-template-columns:.9fr 1.1fr">
+      <div class="stack">
+        <div class="code-win" data-file="Термінал 1 — сервер" data-term="1"><pre class="code term">cd server
+npm install
+npm run dev</pre></div>
+        <div class="steps">
+          <div class="step"><div>Відкрийте <code>http://localhost:3000/api-docs</code> — це документація <strong>Swagger</strong>.</div></div>
+          <div class="step"><div>Розгорніть <code>POST /api/register</code> → <strong>Try it out</strong> → впишіть свій логін і пароль → <strong>Execute</strong>.</div></div>
+          <div class="step"><div>Подивіться відповідь (<strong>201</strong>) і файл <code>server/data/users.json</code>.</div></div>
+          <div class="step"><div>Натисніть Execute ще раз з тим самим логіном — відповідь <strong>409</strong>.</div></div>
+        </div>
+        <div class="code-win" data-file="server/data/users.json"><pre class="code">[{
+  "id": "6b3baf00-ad8a-4635-9f01-cce821f8f83e",
+  "login": "olena_2026",
+  "passwordHash": "d4337e31…:e7308768…",
+  "createdAt": "2026-12-15T14:13:46.739Z"
+}]</pre></div>
+        <div class="speech-box"><div class="txt">У <code>users.json</code> немає пароля — лише <strong>passwordHash</strong>. Пароль ніколи не зберігають як є.</div></div>
+        <div class="hint"><span class="h-label">💡 Підказка</span><span class="h-body"><code>EADDRINUSE :3000</code> — сервер уже запущений в іншому терміналі. Закрийте його (<code>Ctrl+C</code>). Сервер лишається запущеним до кінця уроку, для React відкриємо другий термінал.</span></div>
+      </div>
+      <div class="stack">
+        <img class="shot" src="/img/swagger.jpg" alt="Swagger: метод POST /api/register">
+        <img class="shot" src="/img/swagger-201.jpg" alt="Swagger: відповідь 201 з id і login">
+        <div class="card">
+          <div class="card-kicker">Правила сервера</div>
+          <ul class="clean">
+            <li><code>login</code> — 3–20 символів: латинські літери, цифри або <code>_</code></li>
+            <li><code>password</code> — щонайменше 8 символів і хоча б одна цифра</li>
+            <li><code>201</code> — створено, <code>400</code> — помилки полів, <code>409</code> — логін зайнятий</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <ul class="shoot" data-shoot>
+      <li>Скрін <strong>Swagger з відповіддю 201</strong>: має бути видно ваш логін.</li>
+      <li>Можна додати другий скрін — відповідь <strong>409</strong> після повторного Execute.</li>
+    </ul>
+  </template>
+
+  <!-- Рівень 2 -->
+  <template id="lvl-l2">
+    <div class="body cols-2">
+      <div class="stack">
+        <div class="card">
+          <div class="card-kicker">Кероване поле</div>
+          <div class="txt">Значення поля зберігається в стані React: <code>value</code> береться зі стану, а <code>onChange</code> оновлює стан. Так React завжди знає, що введено.</div>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Один обʼєкт замість чотирьох useState</div>
+          <div class="txt">Усі поля — в одному обʼєкті <code>values</code>. Атрибут <code>name</code> поля збігається з ключем обʼєкта, тому одна функція <code>handleChange</code> обслуговує всі поля.</div>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Відправка</div>
+          <ul class="clean">
+            <li><code>onSubmit</code> на <code>&lt;form&gt;</code> — спрацьовує і від кнопки, і від Enter</li>
+            <li><code>event.preventDefault()</code> — сторінка не перезавантажується</li>
+            <li><code>noValidate</code> — вимикає стандартні підказки браузера, бо помилки показуємо самі</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Варто знати</div>
+          <ul class="clean">
+            <li><code>[name]</code> — обчислюваний ключ: якщо <code>name = 'login'</code>, це те саме, що <code>login: value</code></li>
+            <li>У чекбокса значення не в <code>value</code>, а в <code>checked</code> (true / false)</li>
+            <li><code>...values</code> — стан не змінюємо, а створюємо новий обʼєкт</li>
+          </ul>
+        </div>
+      </div>
+      <div class="code-win" data-file="Як працює handleChange"><pre class="code">const [values, setValues] = useState({
+  login: '', password: '', confirm: '', agree: false,
+})
+
+function handleChange(event) {
+  const { name, value, type, checked } = event.target
+  setValues({
+    ...values,                                   // копія старих значень
+    [name]: type === 'checkbox' ? checked : value, // + одне змінене поле
+  })
+}
+
+// у JSX:
+&lt;input name="login" value={values.login} onChange={handleChange} /&gt;
+
+// ввели «o» у поле login:
+// { login: 'o', password: '', confirm: '', agree: false }</pre></div>
+    </div>
+  </template>
+
+  <!-- Рівень 3 -->
+  <template id="lvl-l3">
+    <div class="body" style="grid-template-columns:.85fr 1.15fr">
+      <div class="stack">
+        <div class="code-win" data-file="Термінал 2 — React" data-term="1"><pre class="code term">cd client
+npm install
+npm run dev</pre></div>
+        <div class="steps">
+          <div class="step"><div>Сервер з рівня 1 лишається запущеним у терміналі 1.</div></div>
+          <div class="step"><div>Відкрийте <code>client/src/RegisterForm.jsx</code> і напишіть код праворуч.</div></div>
+          <div class="step"><div>Поля: <strong>Логін</strong>, <strong>Пароль</strong>, <strong>Повторіть пароль</strong> і чекбокс <strong>Погоджуюсь з правилами</strong>.</div></div>
+          <div class="step"><div>Відкрийте <code>localhost:5173</code>, заповніть форму і натисніть кнопку.</div></div>
+        </div>
+        <div class="checkpoint"><b>✅ Перевірка:</b> сторінка не перезавантажується, а в консолі браузера (F12) — обʼєкт з усіма полями.</div>
+        <div class="card"><div class="txt">Стилі в <code>index.css</code> готові: класи <code>card</code>, <code>register</code>, <code>field-label</code>, <code>checkbox</code>.</div></div>
+        <div class="hint"><span class="h-label">💡 Поле не вводиться</span><span class="h-body">Є <code>value</code>, але немає <code>onChange</code>, або <code>name</code> не збігається з ключем у <code>EMPTY</code>.</span></div>
+        <div class="hint"><span class="h-label">💡 Чекбокс не ставиться</span><span class="h-body">Для чекбокса — <code>checked={values.agree}</code>, а не <code>value</code>. Огорніть його в <code>&lt;label className="checkbox"&gt;</code>.</span></div>
+      </div>
+      <div class="code-win" data-file="client/src/RegisterForm.jsx"><pre class="code">import { useState } from 'react'
+const EMPTY = { login: '', password: '', confirm: '', agree: false }
+
+function RegisterForm() {
+  const [values, setValues] = useState(EMPTY)
+  function handleChange(event) {
+    const { name, value, type, checked } = event.target
+    setValues({ ...values, [name]: type === 'checkbox' ? checked : value })
+  }
+  function handleSubmit(event) {
+    event.preventDefault()
+    console.log(values)
+  }
+  return (
+    &lt;form className="card register" onSubmit={handleSubmit} noValidate&gt;
+      &lt;h1&gt;Реєстрація&lt;/h1&gt;
+      &lt;label className="field-label"&gt;
+        Логін
+        &lt;input name="login" value={values.login} onChange={handleChange} /&gt;
+      &lt;/label&gt;
+      &lt;label className="field-label"&gt;
+        Пароль
+        &lt;input name="password" type="password" value={values.password} onChange={handleChange} /&gt;
+      &lt;/label&gt;
+      {/* ✏️ поле confirm — так само, як password */}
+      {/* ✏️ чекбокс agree: checked={values.agree} */}
+      &lt;button type="submit"&gt;Зареєструватися&lt;/button&gt;
+    &lt;/form&gt;
+  )
+}
+
+export default RegisterForm</pre></div>
+    </div>
+    <ul class="shoot" data-shoot>
+      <li>Скрін <strong>форми з чотирма полями</strong> і відкритої консолі (F12), де видно обʼєкт з <code>login</code>, <code>password</code>, <code>confirm</code>, <code>agree</code>.</li>
+    </ul>
+  </template>
+
+  <!-- Рівень 4 -->
+  <template id="lvl-l4">
+    <div class="body cols-2">
+      <div class="stack">
+        <div class="card">
+          <div class="card-kicker">Ідея</div>
+          <div class="txt">Окрема функція отримує <code>values</code> і повертає обʼєкт помилок. Ключ — назва поля, значення — текст повідомлення. Порожній обʼєкт — помилок немає.</div>
+        </div>
+        <div class="code-win" data-file="Приклад"><pre class="code">validate({ login: 'ol', password: '123', confirm: '', agree: false })
+// {
+//   login: 'Логін: від 3 до 20 символів',
+//   password: 'Щонайменше 8 символів',
+//   confirm: 'Паролі не збігаються',
+//   agree: 'Потрібна згода з правилами'
+// }
+
+const isValid = Object.keys(errors).length === 0</pre></div>
+        <div class="card">
+          <div class="card-kicker">Правила (такі самі, як на сервері)</div>
+          <ul class="clean">
+            <li><strong>Логін:</strong> не порожній, 3–20 символів, лише латинські літери, цифри та <code>_</code></li>
+            <li><strong>Пароль:</strong> щонайменше 8 символів і хоча б одна цифра</li>
+            <li><strong>Повтор пароля:</strong> збігається з паролем</li>
+            <li><strong>Згода:</strong> чекбокс позначено</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Регулярні вирази, які знадобляться</div>
+          <ul class="clean">
+            <li><code>/^[a-zA-Z0-9_]+$/</code> — від початку до кінця лише латиниця, цифри та <code>_</code></li>
+            <li><code>/\d/</code> — є хоча б одна цифра</li>
+            <li><code>regex.test(text)</code> — повертає <code>true</code> або <code>false</code></li>
+          </ul>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="steps">
+          <div class="step"><div>Відкрийте <code>client/src/validate.js</code> і напишіть правила нижче.</div></div>
+          <div class="step"><div>Допишіть перевірки пароля, повтору й згоди (позначено ✏️).</div></div>
+          <div class="step"><div>У <code>RegisterForm.jsx</code> імпортуйте функцію і виведіть результат у <code>handleSubmit</code>.</div></div>
+        </div>
+        <div class="code-win" data-file="client/src/validate.js"><pre class="code">export function validate(values) {
+  const errors = {}
+
+  if (!values.login.trim()) {
+    errors.login = 'Введіть логін'
+  } else if (values.login.length &lt; 3 || values.login.length &gt; 20) {
+    errors.login = 'Логін: від 3 до 20 символів'
+  } else if (!/^[a-zA-Z0-9_]+$/.test(values.login)) {
+    errors.login = 'Лише латинські літери, цифри та _'
+  }
+
+  if (!values.password) {
+    errors.password = 'Введіть пароль'
+  } else if (values.password.length &lt; 8) {
+    errors.password = 'Щонайменше 8 символів'
+  }
+  // ✏️ else if — немає цифри: 'Додайте хоча б одну цифру'
+
+  // ✏️ confirm: якщо не дорівнює password — 'Паролі не збігаються'
+
+  // ✏️ agree: якщо false — 'Потрібна згода з правилами'
+
+  return errors
+}</pre></div>
+        <div class="code-win" data-file="RegisterForm.jsx"><pre class="code">import { validate } from './validate.js'
+
+// у handleSubmit:
+console.log(validate(values))</pre></div>
+        <div class="checkpoint"><b>✅ Перевірка:</b> порожня форма → у консолі 3 помилки; правильні дані → <code>{}</code>.</div>
+        <div class="hint"><span class="h-label">💡 Чому 3, а не 4?</span><span class="h-body">Порожні пароль і повтор однакові, тому «Паролі не збігаються» не зʼявляється. <code>.trim()</code> прибирає пробіли по краях: логін з одних пробілів вважається порожнім.</span></div>
+      </div>
+    </div>
+    <ul class="shoot" data-shoot>
+      <li>Скрін консолі: <strong>порожня форма → 3 помилки</strong>.</li>
+      <li>І другий: <strong>правильні дані → <code>{}</code></strong>.</li>
+    </ul>
+  </template>
+
+  <!-- Рівень 5 -->
+  <template id="lvl-l5">
+    <div class="body" style="grid-template-columns:1fr 1.1fr .7fr">
+      <div class="stack">
+        <div class="code-win" data-file="client/src/Field.jsx"><pre class="code">function Field({ label, error, hint, children }) {
+  return (
+    &lt;div className={error ? 'field has-error' : 'field'}&gt;
+      &lt;label className="field-label"&gt;
+        {label}
+        {children}
+      &lt;/label&gt;
+      {error
+        ? &lt;p className="field-error"&gt;{error}&lt;/p&gt;
+        : hint &amp;&amp; &lt;p className="field-hint"&gt;{hint}&lt;/p&gt;}
+    &lt;/div&gt;
+  )
+}
+
+export default Field</pre></div>
+        <div class="card">
+          <div class="card-kicker">touched — коли показувати помилку</div>
+          <div class="txt">Не лякаємо червоним, поки користувач ще нічого не ввів. Помилку поля показуємо, коли з нього <strong>пішли</strong> (<code>onBlur</code>) або натиснули кнопку.</div>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Варто знати</div>
+          <ul class="clean">
+            <li><code>Field</code> — компонент-обгортка: один раз написали — використали 4 рази</li>
+            <li><code>errors</code> не зберігаємо в стані — рахуємо з <code>values</code> при кожному рендері</li>
+          </ul>
+        </div>
+      </div>
+      <div class="code-win" data-file="RegisterForm.jsx — додати"><pre class="code">const [touched, setTouched] = useState({})
+
+const errors = validate(values)
+const isValid = Object.keys(errors).length === 0
+
+function handleBlur(event) {
+  setTouched({ ...touched, [event.target.name]: true })
+}
+
+function handleSubmit(event) {
+  event.preventDefault()
+  setTouched({
+    login: true, password: true, confirm: true, agree: true,
+  })
+  if (!isValid) return
+  console.log('Можна надсилати', values)
+}
+
+// поле в JSX:
+&lt;Field label="Логін" error={touched.login &amp;&amp; errors.login}
+       hint="3–20 символів: латиниця, цифри, _"&gt;
+  &lt;input name="login" value={values.login}
+         onChange={handleChange} onBlur={handleBlur} /&gt;
+&lt;/Field&gt;
+
+// ✏️ так само: password, confirm, agree</pre></div>
+      <div class="stack">
+        <img class="shot" src="/img/errors.jpg" alt="Форма з помилками під полями">
+        <div class="checkpoint"><b>✅ Перевірка:</b> червоні рамки й тексти помилок; виправили поле — помилка зникла.</div>
+        <div class="hint"><span class="h-label">💡 Помилки видно одразу</span><span class="h-body">Забули умову <code>touched.login &amp;&amp;</code>.</span></div>
+        <div class="hint"><span class="h-label">💡 Чекбокс у Field</span><span class="h-body">Огорніть <code>&lt;span className="checkbox"&gt;</code> з чекбоксом у <code>&lt;Field error={touched.agree &amp;&amp; errors.agree}&gt;</code>, не забудьте <code>onBlur</code>.</span></div>
+      </div>
+    </div>
+    <ul class="shoot" data-shoot>
+      <li>Скрін форми, де <strong>під полями червоні помилки</strong> (натисніть кнопку на порожній формі).</li>
+    </ul>
+  </template>
+
+  <!-- Рівень 6 -->
+  <template id="lvl-l6">
+    <div class="body cols-2">
+      <div class="stack">
+        <div class="card">
+          <div class="card-kicker">Що може відповісти сервер</div>
+          <ul class="clean">
+            <li><strong>201</strong> — створено: <code>{ id, login, createdAt }</code> → екран «Вітаємо»</li>
+            <li><strong>400</strong> — помилки полів: <code>{ errors: { password: '…' } }</code></li>
+            <li><strong>409</strong> — логін зайнятий: <code>{ errors: { login: '…' } }</code></li>
+            <li><strong>Немає відповіді</strong> — сервер вимкнений: <code>fetch</code> кидає помилку</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Головне</div>
+          <div class="txt">Сервер повертає помилки <strong>у тому самому форматі</strong>, що й наша <code>validate</code> — <code>{ назваПоля: 'текст' }</code>. Тому їх можна показати під тими самими полями.</div>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Поки йде запит</div>
+          <div class="txt">Кнопка неактивна і пише «Реєструємо…» — так користувач не надішле форму двічі.</div>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Варто знати</div>
+          <ul class="clean">
+            <li><code>response.ok</code> — <code>true</code> для кодів 200–299</li>
+            <li>Надсилаємо лише <code>login</code> і <code>password</code>: <code>confirm</code> і <code>agree</code> потрібні тільки формі</li>
+            <li><code>Content-Type: application/json</code> — без нього <code>req.body</code> на сервері буде порожнім</li>
+          </ul>
+        </div>
+      </div>
+      <div class="code-win" data-file="Запит з fetch"><pre class="code">const response = await fetch('http://localhost:3000/api/register', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ login, password }),
+})
+
+const data = await response.json()
+
+if (!response.ok) {
+  // 400 або 409 — помилки полів від сервера
+  throw data.errors
+}
+
+// 201 — користувача створено
+return data</pre></div>
+    </div>
+  </template>
+
+  <!-- Рівень 7 -->
+  <template id="lvl-l7">
+    <div class="body cols-2">
+      <div class="code-win" data-file="client/src/api.js"><pre class="code">const API_URL = 'http://localhost:3000'
+
+export async function registerUser(login, password) {
+  let response
+  try {
+    response = await fetch(`${API_URL}/api/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ login, password }),
+    })
+  } catch {
+    const form = 'Сервер не відповідає. Він запущений?'
+    throw { form }
+  }
+
+  const data = await response.json()
+  if (!response.ok) {
+    throw data.errors
+  }
+  return data
+}</pre></div>
+      <div class="code-win" data-file="RegisterForm.jsx — додати"><pre class="code">const [serverErrors, setServerErrors] = useState({})
+const [isSending, setIsSending] = useState(false)
+const [user, setUser] = useState(null)
+
+function errorFor(name) {
+  return serverErrors[name] || (touched[name] ? errors[name] : '')
+}
+
+async function handleSubmit(event) {
+  event.preventDefault()
+  setTouched({
+    login: true, password: true, confirm: true, agree: true,
+  })
+  if (!isValid) return
+
+  setIsSending(true)
+  try {
+    setUser(await registerUser(values.login, values.password))
+  } catch (err) {
+    setServerErrors(err)
+  } finally {
+    setIsSending(false)
+  }
+}
+
+// у handleChange — ховаємо помилку сервера для поля:
+setServerErrors({ ...serverErrors, [name]: '', form: '' })
+
+// ✏️ error={errorFor('login')} — для всіх Field
+// ✏️ if (user) — екран «🎉 Вітаємо, {user.login}!»
+// ✏️ {serverErrors.form &amp;&amp; &lt;p className="form-error"&gt;…&lt;/p&gt;}
+// ✏️ кнопка: disabled={isSending}, текст «Реєструємо…»</pre></div>
+    </div>
+    <div class="body cols-3">
+      <div class="stack">
+        <div class="card">
+          <div class="card-kicker">Перевірте три випадки</div>
+          <ul class="clean">
+            <li>Новий логін → <strong>«Вітаємо»</strong></li>
+            <li>Той самий логін ще раз → <strong>«Такий логін уже зайнятий»</strong> під полем</li>
+            <li>Зупиніть сервер (<code>Ctrl+C</code>) → <strong>«Сервер не відповідає»</strong></li>
+          </ul>
+        </div>
+        <div class="card"><div class="txt"><code>finally</code> виконується і після успіху, і після помилки — кнопка завжди знову стає активною.</div></div>
+        <div class="hint"><span class="h-label">💡 Failed to fetch / CORS</span><span class="h-body">Сервер не запущений або змінено адресу. На сервері вже є <code>app.use(cors())</code>.</span></div>
+        <div class="hint"><span class="h-label">💡 Екран «Вітаємо»</span><span class="h-body"><code>if (user) return &lt;div className="card success"&gt;&lt;h1&gt;🎉 Вітаємо, {user.login}!&lt;/h1&gt;…&lt;/div&gt;</code> — на початку return компонента.</span></div>
+      </div>
+      <div><img class="shot" src="/img/welcome.jpg" alt="Екран Вітаємо"><div class="shot-cap">Успішна реєстрація</div></div>
+      <div><img class="shot" src="/img/no-server.jpg" alt="Помилка: сервер не відповідає"><div class="shot-cap">Сервер зупинено</div></div>
+    </div>
+    <ul class="shoot" data-shoot>
+      <li>Скрін екрана <strong>«🎉 Вітаємо, ваш_логін!»</strong>.</li>
+      <li>Скрін помилки <strong>«Такий логін уже зайнятий»</strong> під полем.</li>
+      <li>За бажанням — <strong>«Сервер не відповідає»</strong>.</li>
+    </ul>
+  </template>
+
+  <!-- Рівень 8 -->
+  <template id="lvl-l8">
+    <div class="body" style="grid-template-columns:1fr 1.1fr .7fr">
+      <div class="stack">
+        <div class="code-win" data-file="validate.js — додати"><pre class="code">export function passwordStrength(password) {
+  let score = 0
+  if (password.length &gt;= 8) score++
+  if (/\d/.test(password)) score++
+  if (/[A-ZА-ЯІЇЄҐ]/.test(password)) score++
+  if (/[^a-zA-Zа-яА-ЯіїєґІЇЄҐ0-9]/.test(password)) score++
+  return score // від 0 до 4
+}</pre></div>
+        <div class="card">
+          <div class="card-kicker">Що робить кожна перевірка</div>
+          <ul class="clean"><li>8+ символів · є цифра · є велика літера · є символ (<code>!</code>, <code>?</code>, <code>#</code>…)</li></ul>
+        </div>
+        <div class="card">
+          <div class="card-kicker">Важливо</div>
+          <ul class="clean">
+            <li><code>type="button"</code> у кнопки-ока обовʼязковий: без нього клік надішле форму</li>
+            <li>Сила пароля — лише підказка, а не правило</li>
+          </ul>
+        </div>
+      </div>
+      <div class="code-win" data-file="RegisterForm.jsx — додати"><pre class="code">const STRENGTH = [
+  'Дуже слабкий', 'Слабкий', 'Середній', 'Добрий', 'Сильний',
+]
+
+const [showPassword, setShowPassword] = useState(false)
+const strength = passwordStrength(values.password)
+
+// поле пароля:
+&lt;div className="password-row"&gt;
+  &lt;input name="password"
+         type={showPassword ? 'text' : 'password'} … /&gt;
+  &lt;button type="button" className="eye"
+          onClick={() =&gt; setShowPassword(!showPassword)}&gt;
+    {showPassword ? '🙈' : '👁'}
+  &lt;/button&gt;
+&lt;/div&gt;
+
+{values.password &amp;&amp; (
+  &lt;div className={`strength s${strength}`}&gt;
+    &lt;div className="strength-track"&gt;
+      &lt;div className="strength-bar"
+           style={{ width: `${(strength / 4) * 100}%` }} /&gt;
+    &lt;/div&gt;
+    &lt;span&gt;{STRENGTH[strength]}&lt;/span&gt;
+  &lt;/div&gt;
+)}</pre></div>
+      <div class="stack">
+        <img class="shot" src="/img/strength.jpg" alt="Поле пароля з кнопкою-оком і індикатором сили">
+        <div class="checkpoint"><b>✅ Перевірка:</b> 👁 показує пароль; смужка росте і змінює колір.</div>
+        <div class="card"><div class="card-kicker">⭐ Хто швидко впорався</div><ul class="clean"><li>Лічильник символів логіна <code>{values.login.length}/20</code></li><li>Повтор пароля теж змінює тип за <code>showPassword</code></li></ul></div>
+      </div>
+    </div>
+    <ul class="shoot" data-shoot>
+      <li>Скрін поля пароля: <strong>пароль видно (👁)</strong> і є <strong>смужка сили</strong>.</li>
+    </ul>
+  </template>
+
+  <!-- Рівень 9 -->
+  <template id="lvl-l9">
+    <div class="body cols-2">
+      <div class="card">
+        <div class="card-kicker">Перевірте свою форму: що ввести → що побачити</div>
+        <ul class="clean">
+          <li>Нічого → «Введіть логін», «Введіть пароль», «Потрібна згода з правилами»</li>
+          <li>Логін <code>ol</code> → «Логін: від 3 до 20 символів»</li>
+          <li>Логін <code>olena 2026</code> → «Лише латинські літери, цифри та _»</li>
+          <li>Пароль <code>secret</code> → «Щонайменше 8 символів»</li>
+          <li>Різні паролі → «Паролі не збігаються»</li>
+          <li>Логін, який уже є в <code>users.json</code> → «Такий логін уже зайнятий»</li>
+          <li>Сервер зупинено → «Сервер не відповідає…»</li>
+        </ul>
+      </div>
+      <div><img class="shot" src="/img/taken.jpg" alt="Помилка сервера під полем логіна"></div>
+    </div>
+  </template>
+
+  <script src="/levels.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const { LESSON, LEVELS, MAX, quizPoints } = window.CREATOR;
+    const KEY = 'creator-react7-student';
+    const $ = (s, el = document) => el.querySelector(s);
+    const app = $('#app');
+
+    // ---------- тести ----------
+    const QUIZ = {
+      l2: [
+        { q: 'Що робить <code>onChange</code> у керованому полі?', o: ['Надсилає форму на сервер', 'Оновлює стан значенням, яке ввели', 'Перезавантажує сторінку', 'Очищає поле'], ok: 1, ex: 'value береться зі стану, onChange цей стан оновлює.' },
+        { q: 'Де значення чекбокса в <code>event.target</code>?', o: ['value', 'name', 'checked', 'type'], ok: 2, ex: 'У чекбокса — checked: true або false.' },
+        { q: 'Навіщо <code>event.preventDefault()</code> у <code>handleSubmit</code>?', o: ['Щоб сторінка не перезавантажилась', 'Щоб перевірити поля', 'Щоб очистити стан', 'Щоб вимкнути кнопку'], ok: 0, ex: 'Без нього браузер відправить форму звичайним способом і перезавантажить сторінку.' },
+        { q: 'Що означає <code>[name]: value</code> у <code>setValues</code>?', o: ['Масив з одного елемента', 'Ключ, назва якого береться зі змінної name', 'Помилку синтаксису', 'Новий useState'], ok: 1, ex: 'Обчислюваний ключ: якщо name = "login", то це login: value.' },
+      ],
+      l6: [
+        { q: 'Сервер відповів <strong>409</strong>. Що сталося?', o: ['Користувача створено', 'Сервер вимкнений', 'Такий логін уже зайнятий', 'Пароль закороткий'], ok: 2, ex: '409 Conflict — логін уже є в users.json.' },
+        { q: 'Чому на сервер надсилаємо лише <code>login</code> і <code>password</code>?', o: ['Бо confirm і agree потрібні тільки формі', 'Бо сервер не приймає більше двох полів', 'Бо так швидше', 'Бо JSON не підтримує boolean'], ok: 0, ex: 'Повтор пароля і згода — це перевірки форми, серверу вони не потрібні.' },
+        { q: 'Що виконується і після успіху, і після помилки?', o: ['try', 'catch', 'finally', 'then'], ok: 2, ex: 'Тому setIsSending(false) пишемо у finally — кнопка завжди знову активна.' },
+        { q: 'Без якого заголовка <code>req.body</code> на сервері буде порожнім?', o: ['Accept: text/html', 'Content-Type: application/json', 'Authorization', 'Cache-Control'], ok: 1, ex: 'Content-Type каже серверу, що в тілі запиту JSON.' },
+      ],
+      l9: [
+        { q: 'Що поверне <code>validate</code> для правильних даних?', o: ['null', 'true', '{}', "''"], ok: 2, ex: 'Порожній обʼєкт помилок — отже, помилок немає.' },
+        { q: "<code>/^[a-zA-Z0-9_]+$/.test('olena 2026')</code> — це…", o: ['true', 'false', 'помилка', 'undefined'], ok: 1, ex: 'Пробіл — не латиниця, не цифра і не _.' },
+        { q: 'Навіщо обʼєкт <code>touched</code>?', o: ['Щоб зберігати пароль', 'Щоб показувати помилку лише після того, як поле «чіпали»', 'Щоб надіслати форму', 'Щоб рахувати силу пароля'], ok: 1, ex: 'Не лякаємо червоним, поки людина ще нічого не ввела.' },
+        { q: 'Навіщо перевіряти дані ще й на сервері?', o: ['Для краси', 'Бо React не вміє перевіряти', 'Бо запит можна надіслати в обхід форми', 'Щоб було повільніше'], ok: 2, ex: 'Перевірка в браузері — для зручності, на сервері — для безпеки.' },
+        { q: 'Чому в кнопки-ока <code>type="button"</code>?', o: ['Без нього клік надішле форму', 'Щоб була кругла', 'Так вимагає React', 'Щоб працював onBlur'], ok: 0, ex: 'Кнопка у формі за замовчуванням має type="submit".' },
+        { q: 'Що таке <strong>Swagger</strong>?', o: ['Бібліотека для форм', 'Сторінка-документація API, де можна спробувати метод', 'База даних', 'Тест у Kahoot'], ok: 1, ex: 'Видно методи, поля і відповіді, а кнопка Try it out надсилає запит.' },
+      ],
+    };
+
+    // ---------- стан ----------
+    const newId = () => 's-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
+    function load() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.id) return o; } catch (e) {} return { id: newId(), name: '', group: '' }; }
+    let S = load();
+    let ME = null;                // запис із сервера (рівні, бали)
+    let META = { groups: [] };
+    let ONLINE = false;
+    let view = { name: 'start' };
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+    const lvState = (id) => (ME && ME.lv && ME.lv[id]) || null;
+    const isDone = (id) => { const r = lvState(id); return !!r && r.st !== 'returned'; };
+    const unlocked = (i) => i === 0 || !!lvState(LEVELS[i - 1].id);
+
+    // ---------- мережа ----------
+    async function api(path, body) {
+      const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+      let j = {}; try { j = await r.json(); } catch (e) {}
+      if (!r.ok) throw new Error(j.error || 'Помилка ' + r.status);
+      return j;
+    }
+    function setNet(ok) {
+      ONLINE = ok;
+      const n = $('#tb-net');
+      n.innerHTML = ok ? '<i>🟢</i><span>Адмін бачить прогрес</span>' : '<i>🟠</i><span>Немає зв’язку</span>';
+      n.classList.toggle('off', !ok);
+    }
+    let es = null;
+    function listen() {
+      if (es) es.close();
+      es = new EventSource('/api/stream?id=' + encodeURIComponent(S.id));
+      es.addEventListener('meta', (e) => { META = JSON.parse(e.data); setNet(true); if (view.name === 'start') renderStart(); });
+      es.addEventListener('me', (e) => { setMe(JSON.parse(e.data)); setNet(true); });
+      es.onerror = () => setNet(false);
+      es.onopen = () => { setNet(true); flushQuiz(); lastPos = ''; report(); };
+    }
+    function setMe(m) {
+      const old = ME; ME = m;
+      if (old) notifyChanges(old, m);
+      head();
+      if (view.name === 'map') renderMap();
+      if (view.name === 'level') refreshTask();
+      if (view.name === 'final') renderFinal();
+    }
+    function notifyChanges(a, b) {
+      for (const l of LEVELS) {
+        const x = (a.lv || {})[l.id], y = (b.lv || {})[l.id];
+        if (!y || (x && x.st === y.st && x.pts === y.pts)) continue;
+        if (y.st === 'approved') toast(`✅ ${l.title}: зараховано +${y.pts}`);
+        if (y.st === 'returned') toast(`↩ ${l.title}: треба доробити`);
+      }
+      if ((b.bonus || 0) !== (a.bonus || 0)) toast((b.bonus > a.bonus ? '🎁 Бонус +' : 'Бонус ') + (b.bonus - a.bonus));
+    }
+    let wT = null;
+    let lastPos = '';
+    function where(level, phase) {
+      view.pos = { level, phase };
+      const k = level + '|' + phase; if (k === lastPos) return; lastPos = k;
+      clearTimeout(wT); wT = setTimeout(report, 200);
+    }
+    function report() { if (!ME || !view.pos) return; api('/api/where', { id: S.id, ...view.pos }).catch(() => {}); }
+
+    // тест, пройдений без звʼязку, надішлеться пізніше
+    function queueQuiz(level, mistakes) { S.quiz = S.quiz || {}; S.quiz[level] = mistakes; save(); flushQuiz(); }
+    function flushQuiz() {
+      if (!S.quiz || !ME) return;
+      for (const [level, mistakes] of Object.entries(S.quiz)) {
+        api('/api/quiz', { id: S.id, level, mistakes }).then((j) => { delete S.quiz[level]; save(); setMe(j.me); }).catch(() => {});
+      }
+    }
+
+    // ---------- шапка ----------
+    function head() {
+      $('#topbar').style.display = view.name === 'start' ? 'none' : '';
+      $('#tb-who').textContent = `👤 ${S.name || '—'} · ${S.group || '—'}`;
+      const total = ME ? ME.total : 0;
+      $('#tb-score').textContent = `⭐ ${total} / ${MAX}`;
+      const done = LEVELS.filter((l) => isDone(l.id)).length;
+      $('#tb-bar').style.width = (done / LEVELS.length * 100) + '%';
+    }
+
+    // ---------- логотип ----------
+    const LOGO = (id) => `<svg class="mini-logo" viewBox="0 0 350 110" xmlns="http://www.w3.org/2000/svg" aria-label="Creator IT Academy">
+      <polygon points="34,12 45,12 20,76 9,76" fill="#f39200" />
+      <text x="48" y="67" fill="#ffffff" font-family="Montserrat, sans-serif" font-weight="700" font-size="55" letter-spacing="-1">creat</text>
+      <g transform="translate(222, 49)"><clipPath id="${id}"><circle cx="0" cy="0" r="16.5" /></clipPath>
+        <g clip-path="url(#${id})"><rect x="-18" y="-18" width="36" height="18" fill="#0057b7" /><rect x="-18" y="0" width="36" height="18" fill="#ffd700" /></g></g>
+      <text x="244" y="67" fill="#ffffff" font-family="Montserrat, sans-serif" font-weight="700" font-size="55">r</text>
+      <text x="33" y="102" fill="#9ca3af" font-family="Montserrat, sans-serif" font-weight="400" font-size="28" letter-spacing="1.5">IT Academy</text></svg>`;
+    const LOGO_BIG = `<svg width="300" height="107" viewBox="0 0 350 125" xmlns="http://www.w3.org/2000/svg" aria-label="Creator IT Academy" style="max-width:100%">
+      <rect width="350" height="125" rx="8" fill="#050505" />
+      <polygon points="34,12 45,12 20,76 9,76" fill="#f39200" />
+      <text x="48" y="67" fill="#ffffff" font-family="Montserrat, sans-serif" font-weight="700" font-size="55" letter-spacing="-1">creat</text>
+      <g transform="translate(222, 49)"><clipPath id="ua-big"><circle cx="0" cy="0" r="16.5" /></clipPath>
+        <g clip-path="url(#ua-big)"><rect x="-18" y="-18" width="36" height="18" fill="#0057b7" /><rect x="-18" y="0" width="36" height="18" fill="#ffd700" /></g></g>
+      <text x="244" y="67" fill="#ffffff" font-family="Montserrat, sans-serif" font-weight="700" font-size="55">r</text>
+      <text x="33" y="108" fill="#ffffff" font-family="Montserrat, sans-serif" font-weight="300" font-size="34" letter-spacing="1.5">IT Academy</text></svg>`;
+    $('.logo-slot').outerHTML = LOGO('ua-top').replace('<svg class="mini-logo"', '<svg class="mini-logo" data-go="map"');
+
+    // ---------- підсвітка коду ----------
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function highlight(src, term) {
+      const re = term
+        ? /(#[^\n]*)|\b(npm|npx|cd|node|install|run|dev)\b|((?<=\s)--?[\w-]*)/g
+        : /(\{\/\*[\s\S]*?\*\/\}|\/\/[^\n]*)|('[^'\n]*'|"[^"\n]*"|`[^`]*`)|(=>|<\/?[A-Za-z][\w.]*|<\/?>|\/?>)|\b(import|from|export|default|function|return|const|let|if|else|true|false|null|require|new|async|await|typeof|try|catch|finally|throw)\b|\b(\d+)\b|\b([A-Za-z_]\w*)(?=\()/g;
+      let out = '', last = 0, m;
+      while ((m = re.exec(src))) {
+        out += esc(src.slice(last, m.index));
+        const t = esc(m[0]);
+        if (term) out += m[1] ? `<span class="tok-c">${t}</span>` : m[2] ? `<span class="tok-k">${t}</span>` : `<span class="tok-n">${t}</span>`;
+        else { const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? (m[0] === '=>' ? 'k' : 't') : m[4] ? 'k' : m[5] ? 'n' : 'f'; out += `<span class="tok-${cls}">${t}</span>`; }
+        last = re.lastIndex;
+      }
+      return out + esc(src.slice(last));
+    }
+    function decorate(root) {
+      root.querySelectorAll('.code-win').forEach((win) => {
+        const pre = win.querySelector('pre.code'); const raw = pre.textContent;
+        pre.dataset.raw = raw; pre.innerHTML = highlight(raw, !!win.dataset.term);
+        const bar = document.createElement('div'); bar.className = 'code-bar';
+        bar.innerHTML = `<i></i><i></i><i></i><span>${esc(win.dataset.file || '')}</span><button class="copy-btn" type="button">Копіювати</button>`;
+        win.prepend(bar);
+      });
+    }
+
+    // ---------- екран 1: старт ----------
+    function renderStart(msg) {
+      view = { name: 'start' }; head();
+      const groups = META.groups || [];
+      if (!document.getElementById('start-screen')) {
+        app.innerHTML = `<section class="screen title-grid" id="start-screen">
+          <div>
+            ${LOGO_BIG}
+            <div class="eyebrow">Курс ${esc(LESSON.course)} · Урок №${LESSON.num}</div>
+            <h1 class="hero-title"><span class="highlight-react">Форми</span> і<br><span class="orange-slash">/</span><span class="highlight-gold">валідація</span></h1>
+            <p class="hero-subtitle">Робимо форму реєстрації без сторонніх бібліотек: кілька полів, перевірка, повідомлення про помилки і відправка даних на власний сервер. Проходь рівні, надсилай скріни — і збирай бали.</p>
+            <div class="meta-badges">
+              <span class="pill">⏱ 90 хвилин</span>
+              <span class="pill">🧩 ${LEVELS.length} рівнів</span>
+              <span class="pill">⭐ ${MAX} балів</span>
+              <span class="pill">📸 скрін або фото етапу</span>
+            </div>
+            <div class="join">
+              <label class="lbl" for="name">Твоє ім’я та прізвище</label>
+              <input class="inp" id="name" maxlength="60" autocomplete="name" placeholder="Напр.: Олена Коваль">
+              <div class="lbl" style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--creator-orange)">Твоя група</div>
+              <div class="groups" id="groups"></div>
+              <div class="form-msg" id="form-msg"></div>
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+                <button class="nav-btn primary big" id="go">Почати урок →</button>
+                <button class="linkish" id="other" hidden>Я інший учень</button>
+              </div>
+            </div>
+          </div>
+          <div class="title-artwork"><img src="/img/title.jpg" alt="Форма реєстрації з повідомленням «Паролі не збігаються» і індикатором сили пароля"></div>
+        </section>`;
+        $('#name').value = S.name || '';
+        $('#name').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+        $('#go').addEventListener('click', join);
+        $('#other').addEventListener('click', () => {
+          if (!$('#other').dataset.armed) { $('#other').dataset.armed = 1; $('#other').textContent = 'Натисни ще раз — почати з нуля'; return; }
+          S = { id: newId(), name: '', group: '' }; ME = null; save(); listen(); app.innerHTML = ''; renderStart();
+        });
+      }
+      $('#other').hidden = !ME;
+      const box = $('#groups');
+      box.innerHTML = groups.length ? groups.map((g) => `<button type="button" data-g="${esc(g)}" class="${g === S.group ? 'on' : ''}">${esc(g)}</button>`).join('')
+        : `<span class="txt">${ONLINE ? 'Груп ще немає — попроси адміна додати.' : 'Підключаємося до сервера…'}</span>`;
+      box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { S.group = b.dataset.g; box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }));
+      if (msg) $('#form-msg').textContent = msg;
+    }
+    async function join() {
+      const name = $('#name').value.trim().replace(/\s+/g, ' ');
+      if (name.length < 2) return renderStart('Введи ім’я та прізвище');
+      if (!S.group) return renderStart('Обери свою групу');
+      S.name = name; save();
+      const b = $('#go'); b.disabled = true; b.innerHTML = '<span class="spinner"></span> Підключаємося…';
+      try { const j = await api('/api/hello', { id: S.id, name: S.name, group: S.group }); ME = j.me; renderMap(); }
+      catch (e) { b.disabled = false; b.textContent = 'Почати урок →'; renderStart(ONLINE ? e.message : 'Немає зв’язку з сервером. Перевір Wi-Fi і спробуй ще раз.'); }
+    }
+
+    // ---------- екран 2: карта ----------
+    function stateBadge(l, i) {
+      const r = lvState(l.id);
+      if (!r) return unlocked(i) ? '<span class="lv-state st-go">▶ Почати</span>' : '<span class="lv-state">🔒 Закрито</span>';
+      if (r.st === 'pending') return '<span class="lv-state st-pending">⏳ На перевірці</span>';
+      if (r.st === 'returned') return '<span class="lv-state st-ret">↩ Доробити</span>';
+      return `<span class="lv-state st-ok">✅ +${r.pts} ${l.type === 'quiz' && r.mist ? `· помилок: ${r.mist}` : ''}</span>`;
+    }
+    function nextIndex() { const i = LEVELS.findIndex((l, k) => unlocked(k) && !lvState(l.id)); return i; }
+    function renderMap() {
+      view = { name: 'map', pos: view.pos }; head(); where(null, 'map');
+      const nx = nextIndex();
+      const allDone = LEVELS.every((l) => lvState(l.id));
+      const ret = LEVELS.filter((l) => (lvState(l.id) || {}).st === 'returned');
+      app.innerHTML = `<section class="screen">
+        <div class="slide-header">
+          <div>
+            <div class="tag-row"><div class="slide-step-tag">React · Урок 7</div><div class="slide-step-tag pts">⭐ ${ME ? ME.total : 0} / ${MAX}</div>${ME && ME.bonus ? `<div class="slide-step-tag game">🎁 бонус ${ME.bonus > 0 ? '+' : ''}${ME.bonus}</div>` : ''}</div>
+            <h2 class="slide-title"><span class="orange-slash">/</span>Карта уроку</h2>
+          </div>
+          ${allDone ? '<button class="nav-btn primary big" data-go="final">🏁 Мій підсумок</button>' : nx >= 0 ? `<button class="nav-btn primary big" data-lvl="${nx}">${lvState(LEVELS[0].id) ? 'Продовжити' : 'Почати'}: рівень ${nx + 1} →</button>` : ''}
+        </div>
+        ${ret.length ? `<div class="status-box ret" style="margin-bottom:16px">↩ Адмін повернув на доопрацювання: <b>${ret.map((l) => esc(l.title)).join(', ')}</b>. Відкрий рівень, виправ і надішли ще раз.</div>` : ''}
+        <div class="map-grid">
+          ${LEVELS.map((l, i) => {
+            const r = lvState(l.id);
+            return `<button class="lv-card ${l.type} ${unlocked(i) ? '' : 'locked'} ${i === nx ? 'here' : ''}" data-lvl="${i}" ${unlocked(i) ? '' : 'disabled'}>
+              <div class="lv-num">РІВЕНЬ ${i + 1} · ${esc(l.tag).toUpperCase()} · ${l.points} Б</div>
+              <div class="lv-title">${l.icon} ${esc(l.title)}</div>
+              <div class="lv-kind">${l.type === 'quiz' ? '🧩 Тест — бали одразу' : '📸 Скрін або фото — бали ставить адмін'}</div>
+              ${r && r.st === 'returned' && r.comment ? `<div class="lv-comment">💬 ${esc(r.comment)}</div>` : ''}
+              ${stateBadge(l, i)}
+            </button>`;
+          }).join('')}
+        </div>
+      </section>`;
+    }
+
+    // ---------- екран 3: рівень ----------
+    function renderLevel(i) {
+      if (!unlocked(i)) return toast('Спершу пройди попередній рівень');
+      const L = LEVELS[i];
+      view = { name: 'level', i, pos: view.pos, files: [] }; head();
+      const tpl = document.getElementById('lvl-' + L.id).content.cloneNode(true);
+      const shoot = tpl.querySelector('[data-shoot]'); if (shoot) shoot.remove();
+      const tagCls = L.tag === 'Практика' ? 'solo' : L.tag === 'Разом' ? 'together' : L.tag === 'Фінал' ? 'game' : '';
+      app.innerHTML = `<section class="screen">
+        <div class="slide-header">
+          <div>
+            <div class="tag-row"><div class="slide-step-tag ${tagCls}">Рівень ${i + 1} із ${LEVELS.length} · ${esc(L.tag)}</div><div class="slide-step-tag pts">⭐ ${L.points} балів</div></div>
+            <h2 class="slide-title"><span class="orange-slash">/</span>${L.icon} ${esc(L.title)}</h2>
+          </div>
+          <button class="nav-btn ghost" data-go="map">← Карта уроку</button>
+        </div>
+        <div id="lvl-content"></div>
+        <div class="task ${L.type}" id="task"></div>
+        <div class="bottom-nav">
+          <button class="nav-btn" ${i ? `data-lvl="${i - 1}"` : 'data-go="map"'}>← ${i ? 'Попередній рівень' : 'Карта'}</button>
+          <button class="nav-btn primary" id="next-btn">${i < LEVELS.length - 1 ? 'Наступний рівень →' : '🏁 Підсумок'}</button>
+        </div>
+      </section>`;
+      const content = $('#lvl-content'); content.appendChild(tpl); decorate(content);
+      view.shoot = shoot ? shoot.outerHTML : '';
+      $('#next-btn').addEventListener('click', () => {
+        if (!lvState(L.id)) return toast(L.type === 'quiz' ? 'Спершу пройди тест унизу' : 'Спершу надішли скрін унизу');
+        if (i < LEVELS.length - 1) renderLevel(i + 1); else renderFinal();
+      });
+      buildTask();
+      window.scrollTo({ top: 0 });
+      where(i, 'read');
+      // учень дійшов до завдання — «виконує»
+      const task = $('#task');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((ents) => { if (ents.some((e) => e.isIntersecting) && view.name === 'level' && view.i === i) { where(i, 'task'); io.disconnect(); } }, { threshold: .25 });
+        io.observe(task); view.io = io;
+      }
+    }
+    function refreshTask() { if (view.name === 'level') buildTask(true); }
+    function buildTask(soft) {
+      const L = LEVELS[view.i];
+      $('#next-btn').disabled = !lvState(L.id);
+      if (L.type === 'quiz') return buildQuiz(L, soft);
+      buildPhoto(L);
+    }
+
+    // --- тест ---
+    function buildQuiz(L, soft) {
+      const box = $('#task'); const r = lvState(L.id) || (S.quiz && S.quiz[L.id] != null ? { st: 'passed', pts: quizPoints(L.points, S.quiz[L.id]), mist: S.quiz[L.id], local: true } : null);
+      if (soft && box.dataset.built) { const st = box.querySelector('#quiz-status'); if (st) st.innerHTML = quizStatus(L, r); return; }
+      box.dataset.built = 1;
+      const qs = QUIZ[L.id];
+      box.innerHTML = `<h3>🧩 Тест рівня <span class="quiz-score" id="qscore">0 / ${qs.length}</span></h3>
+        <p class="sub">Обери правильну відповідь. Без помилок — ${L.points} балів, кожна помилка −2 (але не менше ${Math.ceil(L.points / 2)}). Зараховується перша спроба.</p>
+        <div id="quiz-status">${quizStatus(L, r)}</div>
+        <div class="quiz-grid">${qs.map((q, n) => `<div class="quiz-q" data-n="${n}"><div class="qq-n">${n + 1}</div><div class="qq-t">${q.q}</div>
+          <div class="qq-opts">${q.o.map((o, k) => `<button type="button" data-k="${k}">${esc(o)}</button>`).join('')}</div><div class="qq-ex">💡 ${esc(q.ex)}</div></div>`).join('')}</div>`;
+      let right = 0, mistakes = 0;
+      box.querySelectorAll('.quiz-q').forEach((qEl) => {
+        const q = qs[+qEl.dataset.n];
+        qEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+          if (qEl.classList.contains('done')) return;
+          where(view.i, 'task');
+          if (+b.dataset.k === q.ok) {
+            b.classList.add('ok'); qEl.classList.add('done'); right++;
+            $('#qscore').textContent = `${right} / ${qs.length}`;
+            if (right === qs.length) finishQuiz(L, mistakes);
+          } else if (!b.classList.contains('bad')) { b.classList.add('bad'); mistakes++; }
+        }));
+      });
+    }
+    function quizStatus(L, r) {
+      if (!r) return '';
+      return `<div class="status-box ok">✅ Тест зараховано: <b>+${r.pts} балів</b>${r.mist ? ` (помилок: ${r.mist})` : ' — без жодної помилки!'}${r.local ? ' · надішлеться, щойно зʼявиться звʼязок' : ''}. Можеш пройти ще раз для тренування — бали не зміняться.</div>`;
+    }
+    function finishQuiz(L, mistakes) {
+      if (lvState(L.id)) { toast('Тренування завершено 👍'); return; }
+      const pts = quizPoints(L.points, mistakes);
+      toast(`🎉 Тест пройдено: +${pts} балів`);
+      queueQuiz(L.id, mistakes);
+      $('#quiz-status').innerHTML = quizStatus(L, { pts, mist: mistakes, local: !ONLINE });
+      $('#next-btn').disabled = false;
+    }
+
+    // --- фото ---
+    function fileUrl(f) { return `/api/file?id=${encodeURIComponent(S.id)}&f=${encodeURIComponent(f)}`; }
+    function fmtTime(t) { const d = new Date(t); return d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }); }
+    function buildPhoto(L) {
+      const box = $('#task'); const r = lvState(L.id);
+      const canSend = !r || r.st !== 'approved';
+      let status = '';
+      if (r && r.st === 'pending') status = `<div class="status-box pending">⏳ <b>Надіслано на перевірку</b> о ${fmtTime(r.at)}. Можеш іти далі — бали зʼявляться, щойно адмін перевірить. Якщо забув щось, додай ще фото.</div>`;
+      if (r && r.st === 'returned') status = `<div class="status-box ret">↩ <b>Адмін повернув на доопрацювання.</b>${r.comment ? `<br>💬 ${esc(r.comment)}` : ''}<br>Виправ і надішли новий скрін.</div>`;
+      if (r && r.st === 'approved') status = `<div class="status-box ok">✅ <b>Зараховано: +${r.pts} із ${L.points} балів.</b>${r.comment ? `<br>💬 ${esc(r.comment)}` : ''}</div>`;
+      const sent = r && r.files && r.files.length ? `<div class="card-kicker" style="margin-top:4px">Ти надіслав(ла)</div><div class="thumbs">${r.files.map((x) => `<div class="thumb"><img src="${fileUrl(x.f)}" alt="Надіслане фото" data-zoom="${fileUrl(x.f)}"><div class="tm">${fmtTime(x.t)}</div></div>`).join('')}</div>` : '';
+      box.innerHTML = `<h3>📸 Здай етап</h3>
+        <p class="sub">Надішли скрін або фото екрана з результатом. Адмін перевірить і поставить до <b style="color:#fde68a">${L.points} балів</b>.</p>
+        ${view.shoot}
+        ${status}
+        ${canSend ? `<div class="drop" id="drop">
+          <div class="big">🖼️</div>
+          <div class="t1">Перетягни сюди, натисни, щоб вибрати, або сфотографуй</div>
+          <div class="t2">На компʼютері: <span class="kbd">Win</span>+<span class="kbd">Shift</span>+<span class="kbd">S</span> (Mac: <span class="kbd">⌘</span>+<span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">4</span>) — виділи область, потім <span class="kbd">Ctrl</span>+<span class="kbd">V</span> тут.<br>На телефоні — відкриється камера або галерея. До 3 фото за раз.</div>
+        </div>
+        <div class="thumbs" id="new-thumbs"></div>
+        <textarea class="inp" id="note" maxlength="300" placeholder="Коментар для адміна (необовʼязково): що вийшло, що не вийшло"></textarea>
+        <div class="task-actions"><button class="nav-btn primary big" id="send" disabled>📤 Надіслати на перевірку</button><span class="txt" id="send-msg"></span></div>` : ''}
+        ${sent ? `<div style="margin-top:18px">${sent}</div>` : ''}`;
+      if (!canSend) return;
+      const drop = $('#drop');
+      drop.addEventListener('click', () => $('#file').click());
+      drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+      drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
+      $('#send').addEventListener('click', () => sendPhotos(L));
+      drawNew();
+    }
+    function drawNew() {
+      const t = $('#new-thumbs'); if (!t) return;
+      t.innerHTML = view.files.map((d, k) => `<div class="thumb"><img src="${d}" alt="Нове фото" data-zoom="${d}"><button type="button" data-rm="${k}" title="Прибрати">✕</button></div>`).join('');
+      $('#send').disabled = !view.files.length;
+    }
+    async function addFiles(list) {
+      if (view.name !== 'level' || LEVELS[view.i].type !== 'photo' || !$('#drop')) return;
+      const imgs = Array.from(list || []).filter((f) => /^image\//.test(f.type));
+      if (!imgs.length) return toast('Це не зображення');
+      for (const f of imgs) {
+        if (view.files.length >= 3) { toast('Не більше 3 фото за раз'); break; }
+        try { view.files.push(await shrink(f)); } catch (e) { toast('Не вдалося відкрити фото'); }
+      }
+      where(view.i, 'task'); drawNew();
+    }
+    // зменшуємо фото до 1600 px і стискаємо в JPEG — швидко надсилається навіть із телефона
+    function shrink(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file); const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(); };
+        img.src = url;
+      });
+    }
+    async function sendPhotos(L) {
+      const b = $('#send'); b.disabled = true; b.innerHTML = '<span class="spinner"></span> Надсилаємо…';
+      try {
+        const j = await api('/api/upload', { id: S.id, level: L.id, images: view.files, note: $('#note').value });
+        view.files = []; ME = j.me; head(); buildTask(); toast('📤 Надіслано! Можна йти далі');
+      } catch (e) {
+        b.disabled = false; b.textContent = '📤 Надіслати на перевірку';
+        $('#send-msg').textContent = ONLINE ? '⚠️ ' + e.message : '⚠️ Немає звʼязку з сервером — спробуй ще раз за хвилину';
+      }
+    }
+    document.addEventListener('paste', (e) => {
+      const files = Array.from((e.clipboardData || {}).items || []).filter((it) => it.kind === 'file').map((it) => it.getAsFile()).filter(Boolean);
+      if (files.length && view.name === 'level') { e.preventDefault(); addFiles(files); }
+    });
+    $('#file').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+
+    // ---------- екран 4: підсумок ----------
+    function renderFinal() {
+      view = { name: 'final', pos: view.pos }; head(); where(null, 'final');
+      const total = ME ? ME.total : 0;
+      const pend = LEVELS.filter((l) => (lvState(l.id) || {}).st === 'pending');
+      const missing = LEVELS.filter((l) => !lvState(l.id));
+      app.innerHTML = `<section class="screen">
+        <div class="slide-header">
+          <div><div class="tag-row"><div class="slide-step-tag game">Фінал · Kahoot!</div></div>
+          <h2 class="slide-title"><span class="orange-slash">/</span>Мій підсумок</h2></div>
+          <button class="nav-btn ghost" data-go="map">← Карта уроку</button>
+        </div>
+        <div class="body cols-3">
+          <div class="stage" style="text-align:center;display:flex;flex-direction:column;gap:10px;justify-content:center">
+            <div class="card-kicker">Бали за урок</div>
+            <div class="big-score"><span class="highlight-gold">${total}</span><span style="color:var(--text-dim);font-size:.45em"> / ${MAX}</span></div>
+            ${pend.length ? `<div class="txt">⏳ На перевірці ще ${pend.length} ${pend.length === 1 ? 'етап' : 'етапи'} — бали додадуться автоматично.</div>` : ''}
+            ${missing.length ? `<div class="txt" style="color:#fca5a5">Ще не здано: ${missing.map((l) => esc(l.title)).join(', ')}</div>` : ''}
+          </div>
+          <div class="card">
+            <div class="card-kicker">По рівнях</div>
+            ${LEVELS.map((l) => { const r = lvState(l.id); const s = !r ? '—' : r.st === 'pending' ? '⏳' : r.st === 'returned' ? '↩' : `${r.pts}`; return `<div class="res-row"><span>${l.icon} ${esc(l.title)}</span><b>${s} / ${l.points}</b></div>`; }).join('')}
+            ${ME && ME.bonus ? `<div class="res-row"><span>🎁 Бонус від адміна</span><b>${ME.bonus > 0 ? '+' : ''}${ME.bonus}</b></div>` : ''}
+          </div>
+          <div class="stage" style="align-items:center;text-align:center;display:flex;flex-direction:column;gap:10px;justify-content:center">
+            <svg viewBox="0 0 120 120" width="100" height="100"><rect x="10" y="10" width="46" height="46" rx="10" fill="#ef4444"/><rect x="64" y="10" width="46" height="46" rx="10" fill="#0057b7"/><rect x="10" y="64" width="46" height="46" rx="10" fill="#f59e0b"/><rect x="64" y="64" width="46" height="46" rx="10" fill="#10b981"/><polygon points="33,22 45,44 21,44" fill="#fff"/><polygon points="87,20 99,33 87,46 75,33" fill="#fff"/><circle cx="33" cy="87" r="12" fill="#fff"/><rect x="76" y="76" width="22" height="22" fill="#fff"/></svg>
+            <div class="card-title">Kahoot! «React · Урок 7»</div>
+            <div class="txt">Відкрий <strong>kahoot.it</strong> і введи PIN, який покаже викладач.</div>
+            <a class="nav-btn primary" href="https://kahoot.it" target="_blank" rel="noopener">▶ kahoot.it</a>
+          </div>
+        </div>
+        <div class="slide-header" style="margin-top:10px"><h2 class="slide-title" style="font-size:clamp(20px,2vw,30px)"><span class="orange-slash">/</span>Домашнє завдання</h2></div>
+        <div class="body cols-3">
+          <div class="card" style="border-color:rgba(140,200,75,.5)"><div class="card-kicker" style="color:#8cc84b">1 · Сервер: MongoDB</div><ul class="clean">
+            <li>Створити безкоштовну базу в <strong>MongoDB Atlas</strong></li><li>Підключити через <code>mongoose</code>, рядок підключення — у файлі <code>.env</code></li>
+            <li>Модель <code>User</code>: <code>login</code> (унікальний), <code>passwordHash</code>, <code>createdAt</code></li><li>Замінити <code>readUsers</code> / <code>saveUsers</code> на запити до бази</li>
+            <li>Відповіді API (201, 400, 409) не змінюються — форма працює як раніше</li></ul></div>
+          <div class="card" style="border-color:rgba(97,218,251,.5)"><div class="card-kicker" style="color:var(--react)">2 · Доробити форму</div><ul class="clean">
+            <li>Усі ✏️ з практик 1–4</li><li>Лічильник символів логіна <code>0/20</code></li><li>Повтор пароля теж показується кнопкою 👁</li>
+            <li>Кнопка «Зареєструвати ще когось» на екрані «Вітаємо» — очищає форму</li></ul></div>
+          <div class="card" style="border-color:rgba(245,158,11,.5)"><div class="card-kicker">3 · Авторизація</div><ul class="clean">
+            <li>Сервер: метод <code>POST /api/login</code> — знайти користувача і перевірити пароль; додати його в Swagger</li>
+            <li>React: компонент <code>LoginForm</code> — ті самі <code>Field</code> і правила</li><li>Після входу — «Привіт, {login}» і кнопка «Вийти»</li>
+            <li>⭐ Сторінки <code>/register</code>, <code>/login</code>, <code>/profile</code> через React Router (урок 6)</li></ul></div>
+        </div>
+        <div class="body cols-2">
+          <div class="card"><div class="card-kicker">Сьогодні ми</div><ul class="clean">
+            <li>Запустили власний сервер і перевірили метод у <strong>Swagger</strong></li><li>Зробили <strong>керовану форму</strong>: усі поля в одному стані</li>
+            <li>Написали <code>validate</code> і показали помилки під полями</li><li>Надіслали дані на сервер і показали <strong>помилки сервера</strong></li><li>Додали показ пароля і індикатор сили</li></ul></div>
+          <div class="card"><div class="card-kicker">Корисні посилання</div><ul class="clean">
+            <li><a href="https://react.dev/reference/react-dom/components/input" target="_blank" rel="noopener">react.dev — &lt;input&gt;</a></li>
+            <li><a href="https://react.dev/learn/updating-objects-in-state" target="_blank" rel="noopener">Updating Objects in State</a></li>
+            <li><a href="https://www.mongodb.com/atlas" target="_blank" rel="noopener">MongoDB Atlas</a> · <a href="https://mongoosejs.com/docs/" target="_blank" rel="noopener">Mongoose</a></li></ul></div>
+        </div>
+      </section>`;
+      window.scrollTo({ top: 0 });
+    }
+
+    // ---------- дрібниці ----------
+    function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); }
+    async function copyText(text) {
+      try { await navigator.clipboard.writeText(text); return true; }
+      catch (e) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok; }
+    }
+    document.addEventListener('click', async (e) => {
+      const go = e.target.closest('[data-go]');
+      if (go) { if (!ME) return; return go.dataset.go === 'final' ? renderFinal() : renderMap(); }
+      const lv = e.target.closest('[data-lvl]'); if (lv && !lv.disabled) return renderLevel(+lv.dataset.lvl);
+      const rm = e.target.closest('[data-rm]'); if (rm) { view.files.splice(+rm.dataset.rm, 1); return drawNew(); }
+      const z = e.target.closest('[data-zoom], img.shot');
+      if (z) { const lb = $('#lightbox'); lb.querySelector('img').src = z.dataset.zoom || z.src; lb.classList.add('open'); return; }
+      const cb = e.target.closest('.copy-btn');
+      if (cb) {
+        const win = cb.closest('.code-win'); let text = win.querySelector('pre.code').dataset.raw;
+        if (win.dataset.term) text = text.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).join('\n');
+        const ok = await copyText(text); cb.textContent = ok ? 'Скопійовано ✓' : 'Не вдалося'; setTimeout(() => (cb.textContent = 'Копіювати'), 1500); return;
+      }
+      const hint = e.target.closest('.hint'); if (hint) { hint.classList.add('open'); return; }
+      const st = e.target.closest('.step'); if (st) st.classList.toggle('done');
+    });
+    $('#lightbox').addEventListener('click', () => $('#lightbox').classList.remove('open'));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#lightbox').classList.remove('open'); });
+    $('#tb-who').addEventListener('click', () => { app.innerHTML = ''; renderStart(); });
+
+    // ---------- запуск ----------
+    (async function init() {
+      try { META = await api('/api/ping'); setNet(true); } catch (e) { setNet(false); }
+      listen();
+      if (S.name && S.group) {
+        try { ME = (await api('/api/me?id=' + encodeURIComponent(S.id))).me; }
+        catch (e) { try { ME = (await api('/api/hello', { id: S.id, name: S.name, group: S.group })).me; } catch (_) {} }
+      }
+      if (ME) { flushQuiz(); renderMap(); } else renderStart();
+    })();
+    setInterval(() => { if (ME && view.pos) report(); }, 45000); // «онлайн» для адміна
+  })();
+  </script>
+</body>
+</html>
